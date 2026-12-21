@@ -1,4 +1,6 @@
 """
+NO-OVI UPDATE (2026-12-21): reads Modeling_KS19/optical_MgII_noOVI/ (O VI removed from every model); model plots show the
+O VI column predicted by the cool-phase posterior (open red diamond) and the observed O VI that used to be fitted (grey, not fitted).
 OPTICAL-MgII VERSION (2026-12-07): copy of KS19_model_gallery/make_gallery.py reading the separate optical catalogue
 Modeling_KS19/optical_MgII/ (COS + UVES/HIRES MgII; 3C57 sys11 without O VI). Velocity plots and galaxy images are
 copied from the COS-only gallery (identical). Usage: python make_gallery.py corner model index
@@ -42,7 +44,7 @@ KS = "/Users/dsayak/Work/PC/Metallicity_Project/catalog_refined/Modeling_KS19/"
 DATA = "/Users/dsayak/Work/PC/Metallicity_Project/catalog_refined/"
 CATD = "/Users/dsayak/Work/PC/Metallicity_Project/catalog/"
 OUT = "/Volumes/PortableSSD/PC/MUSEQuBES/KS19_model_gallery_optical/"
-KO = KS + "optical_MgII/"                                                    # optical catalogue + posteriors
+KO = KS + "optical_MgII_noOVI/"   # 2026-12-21: no OVI in any model (was optical_MgII/)                                                    # optical catalogue + posteriors
 DATA = KO + "inputs/"                                                       # inputs with MgII (vplot not run here)
 sys.path.insert(0, KS); sys.path.insert(0, KS + "diagnostics")
 import vptools as V                                                                     # noqa: E402
@@ -175,19 +177,34 @@ if "model" in DO:
         pm = pie_model(DATA + f"sys{r.sys}_comp{r.comp}_{r.sl}.dat", fz(min(max(r.zHI, 0), 1)), elem_all)
         pm._z = min(max(r.zHI, 0), 1)
         ions, el, ist, Nv, Ne = list(pm.ions), list(pm.el_names), list(pm.Istates), np.atleast_1d(pm.Nvals), np.atleast_1d(pm.Nerrs)
-        pred = []                                                                   # no predicted ions shown
+        pred = [("OVI (pred)", "Oxygen", 6)]                                        # cool-phase O VI prediction (not fitted)
         names = ions + [p[0] for p in pred]; allel = el + [p[1] for p in pred]; allis = ist + [p[2] for p in pred]
         p = post(r); sub = p[rng.choice(len(p), 300, replace=False)]
         M = np.array([[np.log10(pm.Ni(e, i, s[0], s[1], s[4], s[2], s[3])[0]) for e, i in zip(allel, allis)] for s in sub])
         lo, md, hi = np.percentile(M, [16, 50, 84], axis=0); x = np.arange(len(names))
         fig, (ax, axr) = plt.subplots(2, 1, figsize=(max(6, .62 * len(names) + 1.5), 5.2), sharex=True,
                                       gridspec_kw=dict(height_ratios=[2.3, 1], hspace=.05))
-        ax.fill_between(x, lo, hi, color="C3", alpha=.25, lw=0); ax.plot(x, md, "C3-", lw=1.3, label="KS19 model (16–84%)")
-        n = len(ions); low = np.isclose(Ne[:n], 1.0); det = (Ne[:n] > 0) & ~low; upl = Ne[:n] < 0
+        n = len(ions)
+        ax.fill_between(x[:n], lo[:n], hi[:n], color="C3", alpha=.25, lw=0); ax.plot(x[:n], md[:n], "C3-", lw=1.3, label="KS19 model (16–84%)")
+        low = np.isclose(Ne[:n], 1.0); det = (Ne[:n] > 0) & ~low; upl = Ne[:n] < 0
         ax.errorbar(x[:n][det], Nv[:n][det], yerr=Ne[:n][det], fmt="o", color="k", ms=6, zorder=4, label="observed")
         ax.errorbar(x[:n][upl], Nv[:n][upl], yerr=.25, uplims=True, fmt="v", color="k", mfc="w", ms=6, zorder=4, label="upper limit")
         if low.any():
             ax.errorbar(x[:n][low], Nv[:n][low], yerr=.25, lolims=True, fmt="^", color="k", mfc="w", ms=6, zorder=4, label="lower limit")
+        _xo = len(names) - 1                                                         # predicted O VI: open diamond; observed (not fitted): grey
+        _pm, _p16, _p84 = r.logN_OVI_pred, r.logN_OVI_pred_p16, r.logN_OVI_pred_p84     # floored at 8 (catalogue)
+        _yb = min(np.nanmin(Nv[:n]) - 1.0, np.nanmin(lo[:n]) - 0.3)
+        if _pm > _yb:
+            ax.errorbar([_xo], [_pm], yerr=[[_pm - max(_p16, _yb)], [_p84 - _pm]], fmt="D", mfc="w", mec="C3", ecolor="C3", ms=7, zorder=5, label="O VI predicted (16–84%, not fitted)")
+        else:                                                                       # negligible: below the plotted range
+            ax.errorbar([_xo], [_yb + .35], yerr=.25, uplims=True, fmt="D", mfc="w", mec="C3", ecolor="C3", ms=7, zorder=5, label=f"O VI predicted (< {_yb:.0f}, not fitted)")
+            if _p84 > _yb: ax.plot([_xo, _xo], [_yb + .35, _p84], color="C3", lw=1)
+        ax.set_ylim(bottom=_yb)
+        if np.isfinite(getattr(r, "OVI_obs", np.nan)):
+            if r.OVI_obs_err > 0:
+                ax.errorbar([_xo + .15], [r.OVI_obs], yerr=[r.OVI_obs_err], fmt="s", color="0.5", ms=6, zorder=4, label="O VI observed (not fitted)")
+            else:
+                ax.errorbar([_xo + .15], [r.OVI_obs], yerr=.25, uplims=True, fmt="v", color="0.5", mfc="w", ms=6, zorder=4, label="O VI observed (not fitted)")
         ax.set_ylabel(r"log $N$ [cm$^{-2}$]"); ax.legend(fontsize=7, loc="upper right", ncol=3, frameon=False)
         ax.set_title(f"{r.sl}  sys {r.sys}  comp {r.comp}   z = {r.zHI:.5f}:  log n = {r.n:.2f},  [α/H] {qstr(r, 'Z')},  "
                      f"[C/H] {qstr(r, 'CH')},  [N/H] {qstr(r, 'NH')}", fontsize=8)
@@ -521,13 +538,14 @@ if "galaxy" in DO:
 if "index" in DO:
     t = cat[["sl", "sys", "comp", "zHI", "NHI", "dNHI", "n", "n_low", "n_high", "Z", "Z_low", "Z_high", "Z_flag",
              "CH", "CH_low", "CH_high", "CH_flag", "NH", "NH_low", "NH_high", "NH_flag",
-             "CAL", "CAL_low", "CAL_high", "CAL_flag", "NAL", "NAL_low", "NAL_high", "NAL_flag"]].copy()
+             "CAL", "CAL_low", "CAL_high", "CAL_flag", "NAL", "NAL_low", "NAL_high", "NAL_flag",
+             "logN_OVI_pred", "logN_OVI_pred_p16", "logN_OVI_pred_p84", "OVI_obs", "OVI_obs_err"]].copy()
     for key in COLS:                                  # X_lim: 95th pct for upper limits, 5th for lower limits
         t[key + "_lim"] = [np.percentile(ABUND(r)[:, COLS[key]], 95 if getattr(r, key + "_flag") == 0 else 5)
                            if getattr(r, key + "_flag") in (0, 2) else np.nan for r in cat.itertuples()]
     t.to_csv(OUT + "catalogue.csv", index=False, float_format="%.4f")
     _ins = pd.read_csv(KO + "inputs_summary.csv"); _nmg = ((_ins.MgII_err > 0).sum(), (_ins.MgII_err == -1).sum())
-    os.system(f"cp '{KO}compare_vs_COSonly.csv' '{OUT}'")
+    os.system(f"cp '{KO}compare_vs_optical.csv' '{OUT}'")
     H = ['<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
          "<title>KS19 absorber models (COS + optical MgII)</title><style>body{font-family:system-ui,sans-serif;margin:16px;max-width:1300px;color:#1a1a1a}"
          "table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px;vertical-align:top;font-size:13px}"
@@ -539,7 +557,7 @@ if "index" in DO:
          "densities from UVES/HIRES spectra added to the ionization models wherever covered: MgII detections as measurements, "
          "non-detections as the posterior 95th-percentile upper limits (" + str(int(_nmg[0])) + " MgII detections and " + str(int(_nmg[1])) + " upper limits "
          "in " + str(int(_nmg[0] + _nmg[1])) + " of " + str(len(cat)) + " components). Mg ion fractions come from the same KS19 Cloudy grid. 3C57 sys 11: O VI is "
-         "excluded from the model. Velocity plots and galaxy images are the same as in the COS-only gallery. "
+         "excluded from the model. <b>Update 2026-12-21: O VI is removed from every model</b> (14 components had O VI in the fit); the model plots show the O VI column the cool phase would produce (open red diamond; <code>logN_OVI_pred</code> in catalogue.csv) next to the observed O VI where it was previously fitted (grey). Changes vs the previous optical version: <a href='compare_vs_optical.csv'>compare_vs_optical.csv</a>. Velocity plots and galaxy images are the same as in the COS-only gallery. "
          "Comparison with the COS-only results: <a href='compare_vs_COSonly.csv'>compare_vs_COSonly.csv</a>.</p>",
          "<p>One velocity plot per absorber system, with (right) the HST image of the host galaxy (smallest D/R<sub>vir</sub> "
          "within ±500 km/s; north up, east left; arrow: direction to the QSO; D = impact parameter) and the MUSE white-light "
