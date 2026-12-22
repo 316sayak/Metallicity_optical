@@ -8,7 +8,6 @@
 * `corner/` - posterior of the KS19 (Khaire & Srianand 2019 UVB) Cloudy photoionization model for each component: log n_H, [alpha/H], [C/H], [N/H] (independent flat priors, -3 to +1) and log N(HI); [C/alpha] and [N/alpha] are derived.
 * `ionization_models/` - observed column densities (points; open triangles = 3 sigma upper limits) vs the model (red, 16-84% over the posterior); open upward triangles = lower limits (saturated); bottom panel: residual log N_obs - log N_model, cropped to +-1 dex (hollow triangles at the edge = off scale; red = model violates a limit).
 * `galaxy_images/` - per system: HST cutout of the host (smallest D/Rvir within +-500 km/s; north up; arrow to the QSO; D, log M*, SFR, D/Rvir) and the MUSE white-light image with the host (yellow) and the other members of its group (cyan; group_galaxies2.dat). 3C57, HE0153, HE0238 (_rev cube), PB6291, RXSJ02282 white light collapsed from the MUSE cubes (the others do not match the catalogue astrometry).
-* `final_results/` - summary figures (listed in `final_results/results.json`, shown at the top of `index.html`).
 * `catalogue.csv` - posterior medians and 16-84% ranges, flags (0 upper limit, 1 detection, 2 lower limit, 6 unconstrained) and `<X>_lim`: the limit value (95th percentile for upper limits, 5th for lower limits). Limits quoted on the page and in the figure titles are these percentiles, not medians.
 * Density prior: flat in log n_H where any metal ion other than O VI is detected (C III counts; upper limits do not); Gaussian log U(N_HI) prior only without such detections (2026-12-04).
 
@@ -18,4 +17,4 @@ Updates 2026-12-18: 3C57 sys7 comp5/comp6 with SiII detections (user), 3sigma-cl
 
 Update 2026-12-21 (no-O VI version): O VI is removed from every model (catalogue Modeling_KS19/optical_MgII_noOVI; 14 components had O VI in the fit). Model plots show the O VI column predicted by the cool-phase posterior (open red diamond, 16-84%; `logN_OVI_pred*` in catalogue.csv, floored at log N = 8) and the previously fitted observed O VI (grey, not fitted). `compare_vs_optical.csv`: flags and percentiles with vs without O VI. `compare_vs_COSonly.csv` refers to the previous (with-O VI) optical version.
 
-Update 2026-12-21 (HE0439-5254 sys 18 comp 4): N III (13.818 +/- 0.161) and S V (12.558 +/- 0.067) detections added to the model; velocity plot shows the new fits. `final_results/aH_vs_ratios_optical` updated (from the optical catalogue with O VI in the fits).
+Update 2026-12-21 (HE0439-5254 sys 18 comp 4): N III (13.818 +/- 0.161) and S V (12.558 +/- 0.067) detections added to the model; velocity plot shows the new fits.
