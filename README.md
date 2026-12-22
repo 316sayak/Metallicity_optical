@@ -18,3 +18,5 @@ Updates 2026-12-18: 3C57 sys7 comp5/comp6 with SiII detections (user), 3sigma-cl
 Update 2026-12-21 (no-O VI version): O VI is removed from every model (catalogue Modeling_KS19/optical_MgII_noOVI; 14 components had O VI in the fit). Model plots show the O VI column predicted by the cool-phase posterior (open red diamond, 16-84%; `logN_OVI_pred*` in catalogue.csv, floored at log N = 8) and the previously fitted observed O VI (grey, not fitted). `compare_vs_optical.csv`: flags and percentiles with vs without O VI. `compare_vs_COSonly.csv` refers to the previous (with-O VI) optical version.
 
 Update 2026-12-21 (HE0439-5254 sys 18 comp 4): N III (13.818 +/- 0.161) and S V (12.558 +/- 0.067) detections added to the model; velocity plot shows the new fits.
+
+**2026-12-22:** detected N V is no longer fitted (3C57 8-2, PG1522+101 28-1, HE0153-4520 14-1, RXSJ02282-4057 44-1); N V upper limits are kept. Solar-pattern test with a 0.1 dex error floor.

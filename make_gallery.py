@@ -95,6 +95,9 @@ ABUND = lambda r: np.loadtxt(KO + f"KS19_posteriors_abund/abund_sys{r.sys}_comp{
 COLS = {"Z": 1, "CH": 2, "NH": 3, "CAL": 5, "NAL": 6}
 
 
+ONLY = os.environ.get("ONLY", "").split()     # corner/model stages: selected components, e.g. ONLY="3C57_8_2 PG1522+101_28_1"
+
+
 def qstr(r, key, P=None, html=False):
     """value string for a flagged quantity: detection = median (+84th/-16th); upper limit (flag 0) = 95th percentile;
     lower limit (flag 2) = 5th percentile; unconstrained (flag 6) = no value (2026-12-06: limits were medians before)"""
@@ -128,7 +131,7 @@ def inp_lines(r):
 # ---------------------------------------------------------------------------------------------- corner plots
 if "corner" in DO:
     import corner
-    for r in cat.itertuples():
+    for r in (cat[[f"{q.sl}_{q.sys}_{q.comp}" in ONLY for q in cat.itertuples()]] if ONLY else cat).itertuples():
         p = np.loadtxt(KO + f"KS19_posteriors_abund/abund_sys{r.sys}_comp{r.comp}_{r.sl}.dat")[:, :5]   # n, a/H, C/H, N/H, NHI
         fig = corner.corner(p, labels=[r"log $n_{\rm H}$", r"[$\alpha$/H]", r"[C/H]", r"[N/H]", r"log $N_{\rm HI}$"],
                             quantiles=[0.16, 0.5, 0.84], show_titles=True, title_fmt=".2f", smooth=1, smooth1d=1,
@@ -171,7 +174,7 @@ if "model" in DO:
     fz = interp1d(np.round(np.arange(0, 1.1, 0.2), 1), allz, axis=0)
     PRED = [("CIV*", "Carbon", 4), ("OVI*", "Oxygen", 6), ("SiIV*", "Silicon", 4), ("OIII*", "Oxygen", 3)]
     rng = np.random.default_rng(5)
-    for r in cat.itertuples():
+    for r in (cat[[f"{q.sl}_{q.sys}_{q.comp}" in ONLY for q in cat.itertuples()]] if ONLY else cat).itertuples():
         if not os.path.exists(DATA + f"sys{r.sys}_comp{r.comp}_{r.sl}.dat"):    # input file absent (Q0107 sys52 comp2)
             print("model: no input file, kept old plot:", r.sl, r.sys, r.comp); continue
         pm = pie_model(DATA + f"sys{r.sys}_comp{r.comp}_{r.sl}.dat", fz(min(max(r.zHI, 0), 1)), elem_all)
@@ -205,6 +208,10 @@ if "model" in DO:
                 ax.errorbar([_xo + .15], [r.OVI_obs], yerr=[r.OVI_obs_err], fmt="s", color="0.5", ms=6, zorder=4, label="O VI observed (not fitted)")
             else:
                 ax.errorbar([_xo + .15], [r.OVI_obs], yerr=.25, uplims=True, fmt="v", color="0.5", mfc="w", ms=6, zorder=4, label="O VI observed (not fitted)")
+        _nv = [l.split() for l in open(DATA + f"sys{r.sys}_comp{r.comp}_{r.sl}.dat") if l.startswith(("#NV ", "#NV_"))]     # N V excluded from the fit
+        if _nv:
+            _np = np.log10(np.median([pm.Ni("Nitrogen", 5, s[0], s[1], s[4], s[2], s[3])[0] for s in sub]))
+            ax.text(.02, .04, f"N V observed {float(_nv[0][1]):.2f} ± {float(_nv[0][2]):.2f} (not fitted); cool-phase prediction {_np:.2f}", transform=ax.transAxes, fontsize=7.5, color="0.35")
         ax.set_ylabel(r"log $N$ [cm$^{-2}$]"); ax.legend(fontsize=7, loc="upper right", ncol=3, frameon=False)
         ax.set_title(f"{r.sl}  sys {r.sys}  comp {r.comp}   z = {r.zHI:.5f}:  log n = {r.n:.2f},  [α/H] {qstr(r, 'Z')},  "
                      f"[C/H] {qstr(r, 'CH')},  [N/H] {qstr(r, 'NH')}", fontsize=8)
@@ -577,7 +584,7 @@ if "index" in DO:
          "densities from UVES/HIRES spectra added to the ionization models wherever covered: MgII detections as measurements, "
          "non-detections as the posterior 95th-percentile upper limits (" + str(int(_nmg[0])) + " MgII detections and " + str(int(_nmg[1])) + " upper limits "
          "in " + str(int(_nmg[0] + _nmg[1])) + " of " + str(len(cat)) + " components). Mg ion fractions come from the same KS19 Cloudy grid. 3C57 sys 11: O VI is "
-         "excluded from the model. <b>Update 2026-12-21: O VI is removed from every model</b> (14 components had O VI in the fit); the model plots show the O VI column the cool phase would produce (open red diamond; <code>logN_OVI_pred</code> in catalogue.csv) next to the observed O VI where it was previously fitted (grey). Changes vs the previous optical version: <a href='compare_vs_optical.csv'>compare_vs_optical.csv</a>. Velocity plots and galaxy images are the same as in the COS-only gallery. "
+         "excluded from the model. <b>Update 2026-12-21: O VI is removed from every model</b> (14 components had O VI in the fit); <b>update 2026-12-22: detected N V is also excluded from every fit</b> (3C57 sys 8 comp 2, PG1522+101 sys 28 comp 1, HE0153-4520 sys 14 comp 1, RXSJ02282-4057 sys 44 comp 1), because it can set the density and [N/α] on its own and may trace a hotter phase; N V upper limits are kept; the model plots show the O VI column the cool phase would produce (open red diamond; <code>logN_OVI_pred</code> in catalogue.csv) next to the observed O VI where it was previously fitted (grey). Changes vs the previous optical version: <a href='compare_vs_optical.csv'>compare_vs_optical.csv</a>. Velocity plots and galaxy images are the same as in the COS-only gallery. "
          "Comparison with the COS-only results: <a href='compare_vs_COSonly.csv'>compare_vs_COSonly.csv</a>.</p>",
          "<p>One velocity plot per absorber system, with (right) the HST image of the host galaxy (smallest D/R<sub>vir</sub> "
          "within ±500 km/s; north up, east left; arrow: direction to the QSO; D = impact parameter) and the MUSE white-light "
