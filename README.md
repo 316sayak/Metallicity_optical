@@ -20,3 +20,5 @@ Update 2026-12-21 (no-O VI version): O VI is removed from every model (catalogue
 Update 2026-12-21 (HE0439-5254 sys 18 comp 4): N III (13.818 +/- 0.161) and S V (12.558 +/- 0.067) detections added to the model; velocity plot shows the new fits.
 
 **2026-12-22:** detected N V is no longer fitted (3C57 8-2, PG1522+101 28-1, HE0153-4520 14-1, RXSJ02282-4057 44-1); N V upper limits are kept. Solar-pattern test with a 0.1 dex error floor.
+
+**2026-12-22 (Q0107-0235 sys 29 comp 1):** Mg II column revised to 11.85 +/- 0.08 (narrow fit to the UVES profile; was 12.11). O IV and N IV are no longer fitted: one phase cannot reproduce them together with C III and O III, so they need a second, more ionised phase. The model plot shows them as "not fitted" next to the predicted columns.

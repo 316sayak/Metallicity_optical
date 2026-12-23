@@ -180,7 +180,8 @@ if "model" in DO:
         pm = pie_model(DATA + f"sys{r.sys}_comp{r.comp}_{r.sl}.dat", fz(min(max(r.zHI, 0), 1)), elem_all)
         pm._z = min(max(r.zHI, 0), 1)
         ions, el, ist, Nv, Ne = list(pm.ions), list(pm.el_names), list(pm.Istates), np.atleast_1d(pm.Nvals), np.atleast_1d(pm.Nerrs)
-        pred = [("OVI (pred)", "Oxygen", 6)]                                        # cool-phase O VI prediction (not fitted)
+        _excl = [l.split() for l in open(DATA + f"sys{r.sys}_comp{r.comp}_{r.sl}.dat") if l.startswith(("#OIV ", "#NIV "))]     # excluded from the fit (Q0107 29-1, 2026-12-22): shown, not fitted
+        pred = [(q_[0][1:], elem_dictt[q_[0][1:]][0], elem_dictt[q_[0][1:]][1]) for q_ in _excl] + [("OVI (pred)", "Oxygen", 6)]                                        # cool-phase O VI prediction (not fitted)
         names = ions + [p[0] for p in pred]; allel = el + [p[1] for p in pred]; allis = ist + [p[2] for p in pred]
         p = post(r); sub = p[rng.choice(len(p), 300, replace=False)]
         M = np.array([[np.log10(pm.Ni(e, i, s[0], s[1], s[4], s[2], s[3])[0]) for e, i in zip(allel, allis)] for s in sub])
@@ -194,6 +195,10 @@ if "model" in DO:
         ax.errorbar(x[:n][upl], Nv[:n][upl], yerr=.25, uplims=True, fmt="v", color="k", mfc="w", ms=6, zorder=4, label="upper limit")
         if low.any():
             ax.errorbar(x[:n][low], Nv[:n][low], yerr=.25, lolims=True, fmt="^", color="k", mfc="w", ms=6, zorder=4, label="lower limit")
+        for j_, q_ in enumerate(_excl):
+            k_ = n + j_
+            ax.errorbar([x[k_]], [md[k_]], yerr=[[md[k_] - lo[k_]], [hi[k_] - md[k_]]], fmt="D", mfc="w", mec="C3", ecolor="C3", ms=7, zorder=5, label=None if j_ else "predicted by the model (not fitted)")
+            ax.errorbar([x[k_] + .15], [float(q_[1])], yerr=[float(q_[2])], fmt="s", color="0.5", ms=6, zorder=4, label=None if j_ else "observed (not fitted)")
         _xo = len(names) - 1                                                         # predicted O VI: open diamond; observed (not fitted): grey
         _pm, _p16, _p84 = r.logN_OVI_pred, r.logN_OVI_pred_p16, r.logN_OVI_pred_p84     # floored at 8 (catalogue)
         _yb = min(np.nanmin(Nv[:n]) - 1.0, np.nanmin(lo[:n]) - 0.3)
